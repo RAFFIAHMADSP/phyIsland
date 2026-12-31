@@ -1,0 +1,142 @@
+component Eye inherits Rectangle {
+    in property <color> tint;
+    in property <color> screen;
+    in property <float> lid;
+    in property <float> happy;
+    width: 11px;
+    height: 16px;
+    for g in [7px, 4px, 2px]: Rectangle {
+        width: core.width + g * 2;
+        height: core.height + g * 2;
+        border-radius: self.height / 2;
+        background: root.tint.with-alpha(0.07);
+    }
+    core := Rectangle {
+        width: parent.width;
+        height: max(2px, parent.height * root.lid);
+        border-radius: min(self.width, self.height) / 2;
+        background: @linear-gradient(180deg, root.tint.brighter(40%), root.tint);
+        clip: true;
+        Rectangle {
+            x: -3px;
+            y: parent.height - parent.height * 0.6 * root.happy;
+            width: parent.width + 6px;
+            height: parent.height;
+            border-radius: self.width / 2;
+            background: root.screen;
+        }
+    }
+}
+
+component Btn inherits TouchArea {
+    in property <string> label;
+    in property <color> tint: #eef2ff;
+    height: 30px;
+    Rectangle { border-radius: 15px; background: root.has-hover ? #ffffff28 : #ffffff12; }
+    Text { text: root.label; color: root.tint; }
+}
+
+export component Island inherits Window {
+    title: "phyIsland";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 420px;
+    height: 270px;
+
+    in property <length> iw: 128px;
+    in property <length> ih: 36px;
+    in property <float> open;
+    in property <length> gaze-x;
+    in property <length> gaze-y;
+    in property <float> lid: 1;
+    in property <float> happy;
+    in property <color> base;
+    in property <color> accent;
+    in property <color> accent2;
+    in property <string> mood;
+    in property <string> toast;
+    in property <string> timer-label;
+    callback action(int);
+    callback scroll(int);
+    callback toggle();
+    callback theme(int);
+
+    for s in [10px, 6px, 3px]: Rectangle {
+        x: island.x - s;
+        y: island.y - s + 3px;
+        width: island.width + s * 2;
+        height: island.height + s * 2;
+        border-radius: island.border-radius + s;
+        background: #00000014;
+    }
+    island := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: 10px;
+        width: root.iw;
+        height: root.ih;
+        border-radius: min(self.height / 2, 30px);
+        border-width: 1px;
+        border-color: #ffffff30;
+        background: @linear-gradient(165deg, root.base.brighter(60%).with-alpha(0.94) 0%, root.base.with-alpha(0.90) 45%, root.base.mix(root.accent2, 0.82).with-alpha(0.94) 100%);
+        clip: true;
+        TouchArea {
+            clicked => { root.toggle(); }
+            scroll-event(e) => { root.scroll(e.delta-y > 0px ? 1 : -1); accept }
+        }
+        // highlight tepi atas
+        Rectangle {
+            x: parent.border-radius;
+            y: 1px;
+            width: parent.width - self.x * 2;
+            height: 1px;
+            background: @linear-gradient(90deg, #ffffff00, #ffffff90, #ffffff00);
+        }
+        // layar OLED robot
+        screen := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 4px + 12px * root.open;
+            width: 76px + 36px * root.open;
+            height: 28px + 20px * root.open;
+            border-radius: self.height / 2;
+            background: #03050a;
+            for side in [-1, 1]: Eye {
+                x: (parent.width - self.width) / 2 + side * (13px + 5px * root.open) + root.gaze-x;
+                y: (parent.height - self.height) / 2 + root.gaze-y;
+                tint: root.accent;
+                screen: #03050a;
+                lid: root.lid;
+                happy: root.happy;
+            }
+        }
+        Text {
+            visible: root.open < 0.5 && root.toast != "";
+            y: 37px;
+            width: 100%;
+            horizontal-alignment: center;
+            overflow: elide;
+            text: root.toast;
+            color: #eef2ff;
+            font-size: 12px;
+        }
+        Rectangle {
+            visible: root.open > 0.02;
+            y: 78px;
+            height: 144px;
+            opacity: clamp((root.open - 0.45) * 2, 0, 1);
+            Text {
+                y: 0px; x: 20px; width: parent.width - 40px;
+                horizontal-alignment: center; overflow: elide;
+                text: root.mood; color: #eef2ff; font-size: 13px; font-weight: 600;
+            }
+            Btn { x: 30px; y: 26px; width: 92px; label: "Midnight"; tint: #63e6ff; clicked => { root.theme(0); } }
+            Btn { x: 134px; y: 26px; width: 92px; label: "Aurora"; tint: #f5a9d0; clicked => { root.theme(1); } }
+            Btn { x: 238px; y: 26px; width: 92px; label: "Ice"; clicked => { root.theme(2); } }
+            Btn { x: 30px; y: 64px; width: 92px; label: "⏮"; clicked => { root.action(0); } }
+            Btn { x: 134px; y: 64px; width: 92px; label: "⏯"; clicked => { root.action(1); } }
+            Btn { x: 238px; y: 64px; width: 92px; label: "⏭"; clicked => { root.action(2); } }
+            Btn { x: 30px; y: 102px; width: 196px; label: root.timer-label; clicked => { root.action(3); } }
+            Btn { x: 238px; y: 102px; width: 92px; label: "Reset"; clicked => { root.action(4); } }
+        }
+    }
+}

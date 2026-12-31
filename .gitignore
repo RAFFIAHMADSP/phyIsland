@@ -1,0 +1,8 @@
+﻿*.exe
+/target/
+/dist/
+*.pfx
+*.p12
+*.key
+.env
+SHA256SUMS.txt
